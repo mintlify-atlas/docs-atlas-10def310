@@ -1,7 +1,7 @@
 ---
-title: "Ambassador Program: Book on Behalf of Others"
+title: "TrustRide Ambassador Program: Book on Behalf of Others"
 sidebarTitle: "Ambassadors"
-description: "TrustRide ambassadors are verified users who book seats on behalf of third-party riders, earn commission per booking, and serve as on-ground agents for drivers."
+description: "TrustRide ambassadors book seats on behalf of third-party riders, earn commission per booking, and act as trusted on-ground agents for drivers."
 ---
 
 The TrustRide Ambassador Program enables trusted platform users to act as booking agents for people who cannot book online themselves. Ambassadors walk into transport terminals, take seat orders from travellers in person, and confirm the bookings directly in TrustRide. They earn a percentage commission on every seat they book and help drivers fill their vehicles faster.
@@ -27,7 +27,7 @@ Key characteristics:
 
 Any registered TrustRide user can apply to become an ambassador.
 
-`POST /users/apply-ambassador/` — submits an `AmbassadorApplication` record with the following fields:
+`POST /apply-ambassador/` — submits an `AmbassadorApplication` record with the following fields:
 
 | Field | Description |
 |-------|-------------|
@@ -69,7 +69,7 @@ If a user already has a pending application, submitting a second one redirects t
 
 <Steps>
   <Step title="Application Submitted">
-    User posts to `/users/apply-ambassador/`. An `AmbassadorApplication` record is created with `status=pending`.
+    User posts to `/apply-ambassador/`. An `AmbassadorApplication` record is created with `status=pending`.
   </Step>
   <Step title="Admin Reviews Application">
     Admin reviews the application in the Django admin panel, checks the applicant's location, reputation, and reason statement.
@@ -129,7 +129,7 @@ class AmbassadorTripApproval(models.Model):
     ambassador  = models.ForeignKey(User, related_name='trip_approvals')
     trip        = models.ForeignKey(Trip, related_name='ambassador_approvals')
     driver      = models.ForeignKey(User, related_name='granted_approvals')
-    is_approved = models.BooleanField(default=False)   # False until driver approves
+    is_approved = models.BooleanField(default=True)    # set to False explicitly when a request is created
     approved_at = models.DateTimeField(null=True, blank=True)
     revoked_at  = models.DateTimeField(null=True, blank=True)
     revoked_by  = models.ForeignKey(User, null=True, blank=True)

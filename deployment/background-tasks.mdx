@@ -1,10 +1,10 @@
 ---
 title: "Celery Background Tasks and Scheduled Jobs in TrustRide"
 sidebarTitle: "Background Tasks"
-description: "TrustRide uses Celery with Redis for async tasks: auto-expiring reserved seats, sending booking reminders, cleanup jobs, and real-time notification dispatch."
+description: "TrustRide uses Celery with Redis for async tasks: expiring reserved seats, transitioning trip statuses, archiving threads, and pruning stale chat messages."
 ---
 
-TrustRide runs several time-sensitive operations that cannot block an HTTP request — releasing seats when payment windows expire, transitioning trip statuses as departures approach, and purging stale chat messages. All of these are handled by **Celery**, an asynchronous task queue backed by Redis. **Celery Beat** acts as the in-process cron daemon, triggering periodic tasks on configurable schedules. **django-celery-results** persists task execution records to the PostgreSQL database so the operations team can audit what ran and when.
+TrustRide runs several time-sensitive operations that cannot block an HTTP request — releasing seats when payment windows expire, transitioning trip statuses as departures approach, and purging stale chat messages. All of these are handled by **Celery**, an asynchronous task queue backed by Redis. **Celery Beat** acts as the in-process cron daemon, triggering periodic tasks on configurable schedules. Task results are stored in Redis via `CELERY_RESULT_BACKEND`, and the periodic schedule is managed by **django-celery-beat** using the `DatabaseScheduler` so schedules can be edited in Django admin without a restart.
 
 ---
 
@@ -20,8 +20,8 @@ TrustRide runs several time-sensitive operations that cannot block an HTTP reque
   <Card title="Redis Broker" icon="database">
     Stores the task queue. The `CELERY_BROKER_URL` setting points Celery at the same Redis instance used for channel layers.
   </Card>
-  <Card title="django-celery-results" icon="chart-bar">
-    Stores task return values and status (`SUCCESS`, `FAILURE`, `PENDING`) in the database. Queryable from Django admin at `/admin/django_celery_results/taskresult/`.
+  <Card title="Redis Result Backend" icon="chart-bar">
+    Task return values and status (`SUCCESS`, `FAILURE`, `PENDING`) are stored in Redis via `CELERY_RESULT_BACKEND`. The `django-celery-beat` package manages the periodic schedule in the database, editable from Django admin.
   </Card>
 </CardGroup>
 
@@ -172,13 +172,21 @@ Using separate Redis database indexes (e.g. `/0` for the broker, `/1` for result
 
 ## Task Monitoring
 
-Task execution history is persisted to the database by `django-celery-results`. View it in Django admin at:
+Celery stores task results in Redis (configured via `CELERY_RESULT_BACKEND`). You can inspect task state and history using Flower (see the tip below) or by querying Celery directly from the Django shell:
+
+```python
+from celery.result import AsyncResult
+
+result = AsyncResult("your-task-id")
+print(result.status)   # SUCCESS, FAILURE, PENDING, etc.
+print(result.result)   # return value or exception
+```
+
+The periodic task schedule is managed by `django-celery-beat` and is visible in Django admin at:
 
 ```
-/admin/django_celery_results/taskresult/
+/admin/django_celery_beat/periodictask/
 ```
-
-Each record shows the task name, unique task ID, date created, date done, current status (`SUCCESS`, `FAILURE`, `REVOKED`, `STARTED`), and the full result or traceback.
 
 <Tip>
   **Use Flower for real-time visibility in production.** Flower is a web-based Celery monitoring tool that shows active workers, task throughput, failure rates, and individual task details in a live dashboard. Install it with `pip install flower` and start it with:
@@ -204,7 +212,7 @@ Each record shows the task name, unique task ID, date created, date done, curren
   <Card title="Scale by booking volume" icon="chart-line">
     During peak booking periods (e.g. public holidays), increase worker concurrency: `celery -A trust_ride worker --concurrency=4`. Monitor queue depth in Flower to decide when to scale.
   </Card>
-  <Card title="Persistent result storage" icon="hard-drive">
-    `django-celery-results` stores results in PostgreSQL, which means they survive a Redis restart. Periodically prune old task results to keep the table size manageable: set a retention policy in the admin or add a periodic task to call `TaskResult.objects.filter(date_done__lt=...).delete()`.
+  <Card title="Result backend" icon="hard-drive">
+    Task results are stored in Redis via `CELERY_RESULT_BACKEND`. Set a Redis key expiry or use Celery's `result_expires` setting to prevent unbounded memory growth. For durable result storage that survives a Redis restart, consider switching `CELERY_RESULT_BACKEND` to a database URL using `django-celery-results`.
   </Card>
 </CardGroup>

@@ -1,7 +1,7 @@
 ---
 title: "TrustRide Environment Variables and Configuration Reference"
 sidebarTitle: "Configuration"
-description: "Complete reference for TrustRide's environment variables covering database, Redis, email, Cloudinary media storage, Sentry, and Django security settings."
+description: "Complete reference for TrustRide environment variables: Django core, database, Redis, email, Paystack keys, and production security headers."
 ---
 
 TrustRide reads all sensitive configuration from environment variables using Python's `python-dotenv` library. On startup, `settings.py` calls `load_dotenv(BASE_DIR / '.env')`, so you can place a `.env` file in the project root for local development or inject variables directly into the environment for production deployments. This page documents every supported variable, its expected format, and its default value where one exists.
@@ -110,20 +110,6 @@ DEFAULT_FROM_EMAIL=TrustRide <you@gmail.com>
 
 ---
 
-## Cloudinary — Media Storage
-
-Vehicle photos, driver profile images, and receipt uploads are stored in Cloudinary via `django-cloudinary-storage`. These variables must be set before uploading any user-generated files.
-
-| Variable | Description |
-|---|---|
-| `CLOUDINARY_CLOUD_NAME` | Your Cloudinary cloud name (visible in the dashboard URL). |
-| `CLOUDINARY_API_KEY` | API key from the Cloudinary console. |
-| `CLOUDINARY_API_SECRET` | API secret — treat this like a password. |
-
-Find all three values in the **Cloudinary dashboard → Settings → API Keys**.
-
----
-
 ## Paystack — Payments
 
 TrustRide integrates with Paystack for Nigerian naira payment processing.
@@ -134,16 +120,6 @@ TrustRide integrates with Paystack for Nigerian naira payment processing.
 | `PAYSTACK_SECRET_KEY` | Paystack secret key (used server-side to verify webhooks and initiate charges). |
 
 Use your **test keys** during development and swap to **live keys** only in production.
-
----
-
-## Sentry — Error Tracking
-
-`sentry-sdk==2.63.0` is installed and auto-initialises when `SENTRY_DSN` is present in the environment. No code changes are needed — just set the variable.
-
-| Variable | Description |
-|---|---|
-| `SENTRY_DSN` | Your project's Data Source Name from the Sentry dashboard. Leave unset to disable Sentry entirely. |
 
 ---
 
@@ -192,17 +168,9 @@ EMAIL_HOST_USER=your-brevo-login@smtp-brevo.com
 EMAIL_HOST_PASSWORD=your-brevo-smtp-key
 DEFAULT_FROM_EMAIL=TrustRide <no-reply@yourdomain.com>
 
-# ── Cloudinary ──────────────────────────────────────────────────────────────
-CLOUDINARY_CLOUD_NAME=your-cloud-name
-CLOUDINARY_API_KEY=your-api-key
-CLOUDINARY_API_SECRET=your-api-secret
-
 # ── Paystack ────────────────────────────────────────────────────────────────
 PAYSTACK_PUBLIC_KEY=pk_live_xxxxxxxxxxxxxxxxxxxx
 PAYSTACK_SECRET_KEY=sk_live_xxxxxxxxxxxxxxxxxxxx
-
-# ── Sentry ──────────────────────────────────────────────────────────────────
-SENTRY_DSN=https://your-key@oXXXXXX.ingest.sentry.io/XXXXXXX
 
 # ── Security (production only) ──────────────────────────────────────────────
 SECURE_SSL_REDIRECT=True

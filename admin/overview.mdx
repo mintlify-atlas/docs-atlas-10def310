@@ -4,11 +4,11 @@ sidebarTitle: "Overview"
 description: "The TrustRide admin panel gives operators full control: manage users, verify drivers, process payouts, review refunds, and export platform reports."
 ---
 
-The TrustRide admin panel is a custom operations interface built specifically for platform operators. It is separate from Django's default `/admin/` interface and provides purpose-built tools for managing users, trips, bookings, refunds, payouts, and platform-wide settings — all from a single dashboard at `/admin-panel/`.
+The TrustRide admin panel is a custom operations interface built specifically for platform operators. It is separate from Django's default `/admin/` interface and provides purpose-built tools for managing users, trips, bookings, refunds, payouts, and platform-wide settings — all from a single dashboard at `/control/`.
 
 ## Accessing the Admin Panel
 
-The custom admin panel lives at `/admin-panel/`. It is **not** the same as Django's built-in admin at `/admin/`. Access to any page under `/admin-panel/` is protected by the `@admin_required` decorator, which checks that the logged-in user satisfies at least one of the following conditions:
+The custom admin panel lives at `/control/`. It is **not** the same as Django's built-in admin at `/admin/`. Access to any page under `/control/` is protected by the `@admin_required` decorator, which checks that the logged-in user satisfies at least one of the following conditions:
 
 - `is_staff = True`
 - `is_superuser = True`
@@ -33,7 +33,7 @@ def admin_required(view_func):
 
 ## Dashboard Overview
 
-The root of the admin panel (`GET /admin-panel/`) renders the operations overview. It aggregates the following live statistics from the database and displays them on the dashboard:
+The root of the admin panel (`GET /control/`) renders the operations overview. It aggregates the following live statistics from the database and displays them on the dashboard:
 
 | Metric | Description |
 |---|---|
@@ -88,25 +88,25 @@ Admins have full control over the lifecycle of any trip on the platform.
 
 ### Viewing Trips
 
-`GET /admin-panel/trips/` lists all trips, ordered by departure date. Trips can be filtered by status and searched by origin, destination, or driver name. The paginated list shows 20 trips per page.
+`GET /control/trips/` lists all trips, ordered by departure date. Trips can be filtered by status and searched by origin, destination, or driver name. The paginated list shows 20 trips per page.
 
-`GET /admin-panel/trips/<uuid>/` shows full trip detail, including all bookings (with rider names and seat IDs) and any waitlist entries.
+`GET /control/trips/<uuid>/` shows full trip detail, including all bookings (with rider names and seat IDs) and any waitlist entries.
 
 ### Cancelling a Trip
 
-`POST /admin-panel/trips/<uuid>/cancel/`
+`POST /control/trips/<uuid>/cancel/`
 
 Cancels the trip by setting `status = "cancelled"` and `is_active = False`. All active bookings (`reserved`, `pending_verification`, `confirmed`) receive a system message in their booking chat notifying the rider of the cancellation. An optional `reason` POST parameter is included in the message. The action is written to the audit log.
 
 ### Force-Completing a Trip
 
-`POST /admin-panel/trips/<uuid>/force-complete/`
+`POST /control/trips/<uuid>/force-complete/`
 
 Sets `status = "completed"` on the trip and bulk-updates all `confirmed` bookings to `completed`. Use this when a trip has concluded but the driver has not marked it complete.
 
 ### Changing Trip Status
 
-`POST /admin-panel/trips/<uuid>/change-status/`
+`POST /control/trips/<uuid>/change-status/`
 
 Allows setting any valid status from `Trip.STATUS_CHOICES`:
 
@@ -121,7 +121,7 @@ Allows setting any valid status from `Trip.STATUS_CHOICES`:
 
 ### Toggling Trip Active State
 
-`POST /admin-panel/trips/<uuid>/toggle-active/`
+`POST /control/trips/<uuid>/toggle-active/`
 
 Flips `is_active` between `True` and `False` without changing the status. Useful for temporarily hiding a trip from search results.
 
@@ -129,13 +129,13 @@ Flips `is_active` between `True` and `False` without changing the status. Useful
 
 ### Viewing Bookings
 
-`GET /admin-panel/bookings/` lists all bookings across all trips, filterable by status and searchable by rider name, origin, or destination. 25 bookings are shown per page.
+`GET /control/bookings/` lists all bookings across all trips, filterable by status and searchable by rider name, origin, or destination. 25 bookings are shown per page.
 
-`GET /admin-panel/bookings/<uuid>/` shows a full booking record, including the complete in-booking chat message thread and any associated refund requests.
+`GET /control/bookings/<uuid>/` shows a full booking record, including the complete in-booking chat message thread and any associated refund requests.
 
 ### Cancelling a Booking
 
-`POST /admin-panel/bookings/<uuid>/cancel/`
+`POST /control/bookings/<uuid>/cancel/`
 
 Cancels the booking on behalf of the platform. This endpoint will reject cancellations for bookings already in `completed`, `refunded`, `cancelled`, or `expired` states. On success:
 
@@ -147,17 +147,17 @@ Cancels the booking on behalf of the platform. This endpoint will reject cancell
 
 ## Refund Processing
 
-`GET /admin-panel/refunds/` lists all refund requests. The page header displays total counts for pending, approved, and rejected refunds. Results can be filtered by status.
+`GET /control/refunds/` lists all refund requests. The page header displays total counts for pending, approved, and rejected refunds. Results can be filtered by status.
 
 ### Approving a Refund
 
-`POST /admin-panel/refunds/<uuid>/approve/`
+`POST /control/refunds/<uuid>/approve/`
 
 Sets the refund to `approved`, returns one seat to the trip, deletes the associated booking, and sends a refund approval email to the rider. An optional `notes` POST parameter is saved as `admin_notes` on the refund record. The admin's user account is attached to the refund for audit purposes.
 
 ### Rejecting a Refund
 
-`POST /admin-panel/refunds/<uuid>/reject/`
+`POST /control/refunds/<uuid>/reject/`
 
 Sets the refund to `rejected` and sends a rejection email to the rider that includes the admin's `notes`. The booking is not modified.
 
@@ -167,9 +167,9 @@ Both approve and reject endpoints support HTMX partial responses. If the request
 
 ## Platform Settings
 
-`GET /admin-panel/settings/` renders the settings panel. Settings are stored as `AppSetting` key-value records.
+`GET /control/settings/` renders the settings panel. Settings are stored as `AppSetting` key-value records.
 
-`POST /admin-panel/settings/save/` persists changes. Only settings whose values have changed are written to the database; unchanged settings are skipped. The save view logs all changed setting labels to the audit log.
+`POST /control/settings/save/` persists changes. Only settings whose values have changed are written to the database; unchanged settings are skipped. The save view logs all changed setting labels to the audit log.
 
 The following settings are managed from this panel:
 
@@ -200,20 +200,20 @@ TrustRide supports a network of field ambassadors who can book seats on behalf o
 
 ### Applications
 
-`GET /admin-panel/ambassador/applications/` lists all ambassador applications with their current status (`pending`, `approved`, `rejected`).
+`GET /control/ambassador/applications/` lists all ambassador applications with their current status (`pending`, `approved`, `rejected`).
 
-`GET /admin-panel/ambassador/applications/<id>/` shows the full application detail, including the applicant's stated reason and location.
+`GET /control/ambassador/applications/<id>/` shows the full application detail, including the applicant's stated reason and location.
 
-`POST /admin-panel/ambassador/applications/<id>/approve/` promotes the user to ambassador by setting `is_ambassador = True`, recording `ambassador_approved_at` and `ambassador_approved_by` on their account, and marking the application as `approved`.
+`POST /control/ambassador/applications/<id>/approve/` promotes the user to ambassador by setting `is_ambassador = True`, recording `ambassador_approved_at` and `ambassador_approved_by` on their account, and marking the application as `approved`.
 
-`POST /admin-panel/ambassador/applications/<id>/reject/` marks the application as `rejected` and saves optional `admin_notes`.
+`POST /control/ambassador/applications/<id>/reject/` marks the application as `rejected` and saves optional `admin_notes`.
 
 ### Active Ambassador Management
 
-`GET /admin-panel/ambassador/management/` lists all active ambassadors, filterable by `ambassador_status` (`active`, `paused`, `revoked`) and searchable by name or email.
+`GET /control/ambassador/management/` lists all active ambassadors, filterable by `ambassador_status` (`active`, `paused`, `revoked`) and searchable by name or email.
 
-`POST /admin-panel/ambassador/<id>/toggle-pause/` toggles an ambassador between `active` and `paused` states.
+`POST /control/ambassador/<id>/toggle-pause/` toggles an ambassador between `active` and `paused` states.
 
-`POST /admin-panel/ambassador/<id>/revoke/` permanently revokes ambassador status, sets `is_ambassador = False`, and records who performed the action and when.
+`POST /control/ambassador/<id>/revoke/` permanently revokes ambassador status, sets `is_ambassador = False`, and records who performed the action and when.
 
-`POST /admin-panel/ambassador/<id>/update-commission/` updates the ambassador's `ambassador_commission_rate` (must be between 0 and 100).
+`POST /control/ambassador/<id>/update-commission/` updates the ambassador's `ambassador_commission_rate` (must be between 0 and 100).

@@ -1,14 +1,14 @@
 ---
-title: "Rider Accounts: Booking and Profile Management"
+title: "TrustRide Rider Accounts: Booking and Profile Management"
 sidebarTitle: "Riders"
-description: "Riders on TrustRide search intercity trips, book seats with visual seat selection, pay by bank transfer, and track booking status in their personal dashboard."
+description: "Riders on TrustRide search intercity trips, book seats with visual seat selection, pay by bank transfer, and track booking status in their dashboard."
 ---
 
 Riders are the primary consumers on TrustRide. They search for intercity routes, select individual seats on a visual seat map, transfer payment to the driver's bank account, and track confirmation status in their personal dashboard. All rider actions are scoped to users with `role=rider`.
 
 ## Registration
 
-Riders register at `POST /users/register/` by submitting a form with the following required fields:
+Riders register at `POST /register/` by submitting a form with the following required fields:
 
 | Field | Type | Notes |
 |-------|------|-------|
@@ -179,7 +179,7 @@ class WaitlistEntry(UUIDModel, TimeStampedModel):
 
 ## Next of Kin
 
-For safety, TrustRide stores next-of-kin information in the `UserProfile` model. Riders fill this in at `/users/profile/edit/`.
+For safety, TrustRide stores next-of-kin information in the `UserProfile` model. Riders fill this in at `/profile/edit/`.
 
 | Field | Description |
 |-------|-------------|

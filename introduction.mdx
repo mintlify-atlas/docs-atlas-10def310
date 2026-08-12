@@ -14,14 +14,14 @@ TrustRide closes this gap with admin-verified driver profiles, manual bank-trans
 
 ## User Roles
 
-TrustRide has four distinct roles baked into the `User` model (`apps/users/models.py`). Each role unlocks a different surface of the application.
+TrustRide has three `role` values in the `User` model (`apps/users/models.py`): `rider`, `driver`, and `admin`. A fourth persona — the **ambassador** — is not a separate role value but a boolean sub-status (`is_ambassador = True`) applied to a rider account. Each role and sub-status unlocks a different surface of the application.
 
-| Role | Description |
-|---|---|
-| **Rider** | Books seats on published trips, submits bank-transfer receipts, and rates drivers after a completed journey. |
-| **Driver** | Creates trips, manages vehicle profiles, sets seat layouts and gender restrictions, and confirms payments before departure. |
-| **Ambassador** | A verified rider with elevated trust who can book seats on behalf of other passengers — useful for agents at bus terminals. Earns a configurable commission rate. |
-| **Admin** | Manages driver verification, resolves disputes, reviews deviation alerts, processes driver payouts, and controls platform-wide settings via the `/control/` panel. |
+| Role / Status | `role` field value | Description |
+|---|---|---|
+| **Rider** | `rider` | Books seats on published trips, submits bank-transfer receipts, and rates drivers after a completed journey. |
+| **Driver** | `driver` | Creates trips, manages vehicle profiles, sets seat layouts and gender restrictions, and confirms payments before departure. |
+| **Admin** | `admin` | Manages driver verification, resolves disputes, reviews deviation alerts, processes driver payouts, and controls platform-wide settings via the `/control/` panel. |
+| **Ambassador** | `rider` + `is_ambassador = True` | A rider with elevated trust who can book seats on behalf of other passengers — useful for agents at bus terminals. Earns a configurable `ambassador_commission_rate`. Granted via the `AmbassadorApplication` approval pipeline. |
 
 <Note>
   The Nigerian market context shapes every design decision here. Manual bank-transfer verification is intentional — card penetration is low and digital identity infrastructure is still maturing. The SMTP provider defaults to Brevo, timezone is locked to `Africa/Lagos`, and the settings file pre-configures i18n entries for Hausa, Yoruba, Igbo, and Nigerian Pidgin for future localisation work.

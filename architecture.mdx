@@ -87,9 +87,9 @@ ws/inquiry/<thread_id>/        → InquiryConsumer
 ws/direct/<user_id1>/<user_id2>/  → DirectChatConsumer
 ```
 
-**Notification consumers** (`apps/notifications/consumers.py`) run user-scoped channels named `notifications_{user_id}`. The consumer:
+**Notification consumer** (`apps/notifications/consumers.py`) defines `NotificationConsumer`, which operates on user-scoped channel groups named `notifications_{user_id}`. The consumer class is implemented but is not currently wired into the ASGI router — `trust_ride/asgi.py` routes only `chat_routing.websocket_urlpatterns`. Notifications are delivered to connected chat sessions and via HTMX polling endpoints (`/htmx/notification-dropdown/`, `/htmx/notification-count/`) instead. The consumer class:
 1. Validates on `connect()` that the connecting user matches the `user_id` in the URL — unauthenticated or mismatched connections are rejected immediately.
-2. Joins the group `notifications_{user_id}` in the Redis channel layer.
+2. Joins the group `notifications_{user_id}` in the channel layer.
 3. Listens for `mark_read`, `mark_all_read`, and `get_count` actions from the client.
 4. Pushes `new_notification` and `count_update` message types back to the browser.
 

@@ -1,5 +1,5 @@
 ---
-title: "Real-Time Chat and Notifications in TrustRide"
+title: "Real-Time Chat and Notifications on TrustRide Platform"
 sidebarTitle: "Chat & Notifications"
 description: "TrustRide uses Django Channels and Redis for real-time WebSocket chat between riders and drivers, and a notification system for booking events."
 ---
@@ -75,7 +75,7 @@ All consumer classes share a `BaseChatConsumer` that handles connect/disconnect 
 
 ## Booking Chat
 
-Each booking gets a dedicated `ChatThread` that lives for the duration of the booking's lifecycle. The chat serves three primary purposes:
+Each booking gets a dedicated chat thread — a collection of `ChatMessage` records tied to the `Booking` — that lives for the duration of the booking's lifecycle. The chat serves three primary purposes:
 
 1. **Payment verification** — the rider uploads their transfer receipt; the driver reviews and confirms
 2. **Trip updates** — the driver can send messages to the rider about pickup points, timing changes, or instructions
@@ -109,7 +109,7 @@ GET /chat/inquiry/start/<uuid:trip_id>/
 
 If no thread exists, one is created and an automatic opening message is posted on behalf of the rider:
 
-```
+```text
 Hi, I'm interested in your trip from Kaduna to Abuja on Mar 15, 2025.
 ```
 

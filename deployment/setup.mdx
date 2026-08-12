@@ -313,5 +313,5 @@ sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com
 Once TLS is active, set `SECURE_SSL_REDIRECT=True` and the other HTTPS security headers in your `.env` file. TrustRide's settings already configure `SECURE_HSTS_SECONDS`, `SECURE_HSTS_INCLUDE_SUBDOMAINS`, and `SECURE_HSTS_PRELOAD` when `DEBUG=False`.
 
 <Note>
-  TrustRide ships with **Sentry** (`sentry-sdk==2.63.0`) for error tracking. Set the `SENTRY_DSN` environment variable to your project DSN and errors will be captured automatically in production. See the [Configuration reference](/deployment/configuration) for details.
+  TrustRide ships with **Sentry** (`sentry-sdk==2.63.0`) in its dependencies. To enable error tracking, initialise Sentry in `trust_ride/settings.py` with your project DSN — for example, add `sentry_sdk.init(dsn=os.getenv("SENTRY_DSN"))` near the top of the file after installing `sentry-sdk`. See the [Configuration reference](/deployment/configuration) for details.
 </Note>

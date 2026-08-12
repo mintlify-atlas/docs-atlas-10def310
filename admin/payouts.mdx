@@ -73,7 +73,7 @@ If `net_amount` is left blank when saving a `Payout` record, the model computes 
 
 Before creating payout records, review per-trip revenue at:
 
-`GET /admin-panel/revenue/trips/`
+`GET /control/revenue/trips/`
 
 This page lists all active trips and, for each trip, shows a breakdown of bookings by status:
 
@@ -96,10 +96,10 @@ When a driver has accumulated completed bookings that are ready for settlement, 
 
 <Steps>
   <Step title="Review revenue for the driver">
-    Open `/admin-panel/revenue/trips/` and identify all trips driven by the target driver with `confirmed` or `completed` bookings. Note the total confirmed revenue.
+    Open `/control/revenue/trips/` and identify all trips driven by the target driver with `confirmed` or `completed` bookings. Note the total confirmed revenue.
   </Step>
   <Step title="Confirm the driver's bank details">
-    Open the driver's profile at `/admin-panel/users/<id>/`. Check their `UserProfile` for `bank_name`, `bank_account_name`, and `bank_account_number`. If any field is blank, contact the driver to update their details before proceeding.
+    Open the driver's profile at `/control/users/<id>/`. Check their `UserProfile` for `bank_name`, `bank_account_name`, and `bank_account_number`. If any field is blank, contact the driver to update their details before proceeding.
   </Step>
   <Step title="Confirm the driver's commission rate">
     On the same profile page, note the driver's `commission_rate`. If it needs adjusting before this payout, update it now.

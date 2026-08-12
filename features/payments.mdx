@@ -1,7 +1,7 @@
 ---
-title: "Bank Transfer Payment Verification on TrustRide"
+title: "Bank Transfer Payments and Payout Tracking on TrustRide"
 sidebarTitle: "Payments"
-description: "TrustRide uses manual bank transfer verification: riders upload receipts, drivers confirm via in-app chat, and the platform tracks payout statuses per booking."
+description: "TrustRide uses manual bank transfer verification: riders upload receipts, drivers confirm payments, and the platform tracks driver payout statuses."
 ---
 
 TrustRide does not integrate a payment gateway. Instead, it uses a manual bank transfer workflow that matches how intercity travel payments already work in Nigeria — riders transfer money directly to a bank account and provide proof. This approach eliminates gateway fees, works without card infrastructure, and supports riders who prefer cash-based banking.
@@ -58,28 +58,17 @@ Once the driver is satisfied that the transfer is legitimate, they confirm the p
 POST /booking/<uuid:booking_id>/approve/
 ```
 
-**From within the chat thread** (inline verify button):
-
-```http
-POST /chat/verify-payment/<uuid:booking_id>/
-```
-
-Both endpoints perform the same action:
+This endpoint performs the following actions:
 
 1. Set `booking.status` to `confirmed`
 2. Record `booking.confirmed_at = timezone.now()`
 3. Send a booking confirmation email with a QR e-ticket to the rider
 4. Create an in-app `Notification` for the rider
 5. Post a system chat message confirming the approval
-6. Broadcast a WebSocket event (`payment_verified`) to the booking's chat channel
 
-```json
-{
-  "type": "payment_verified",
-  "booking_status": "confirmed",
-  "message": "✅ Payment confirmed! Seat A1 secured."
-}
-```
+<Note>
+  A second approval path — `POST /chat/verify-payment/<uuid:booking_id>/` — exists in the chat app's URL configuration but currently routes to `views.coming_soon` while the full chat feature is pending activation. Use `/booking/<uuid:booking_id>/approve/` for all payment confirmations.
+</Note>
 
 ---
 
@@ -169,7 +158,7 @@ net_amount = amount × (1 - commission / 100)
 
 For example, a driver with a 10% commission rate on ₦45,000 in collected fares receives:
 
-```
+```text
 net_amount = 45000 × (1 - 10 / 100) = 45000 × 0.90 = ₦40,500
 ```
 

@@ -8,7 +8,7 @@ TrustRide's admin panel includes a dedicated reports section that gives operator
 
 ## Reports Overview
 
-`GET /admin-panel/reports/` is the reports landing page. It computes the following statistics for the **last 30 days** and displays them as summary cards:
+`GET /control/reports/` is the reports landing page. It computes the following statistics for the **last 30 days** and displays them as summary cards:
 
 | Metric | Query |
 |---|---|
@@ -29,7 +29,7 @@ Schedule a recurring reminder to export CSVs at the end of each month and store 
 
 ### Booking Export
 
-`GET /admin-panel/reports/export/bookings/`
+`GET /control/reports/export/bookings/`
 
 Downloads `trustride_bookings.csv`. This export covers **all bookings** regardless of status or date range. Each row corresponds to one `Booking` record.
 
@@ -61,7 +61,7 @@ Use this export to:
 
 ### Revenue Export
 
-`GET /admin-panel/reports/export/revenue/`
+`GET /control/reports/export/revenue/`
 
 Downloads `trustride_revenue.csv`. This export covers only **confirmed and completed bookings**, ordered by `booking_date` descending. It is purpose-built for financial reconciliation.
 
@@ -76,11 +76,11 @@ Downloads `trustride_revenue.csv`. This export covers only **confirmed and compl
 | `Amount` | `booking.price` (₦) |
 | `Status` | `booking.status` |
 
-The revenue export intentionally omits commission calculations at the row level, as commission rates are set per driver and applied at payout time rather than at booking time. To see commission breakdowns per trip, use `/admin-panel/revenue/trips/` alongside this export.
+The revenue export intentionally omits commission calculations at the row level, as commission rates are set per driver and applied at payout time rather than at booking time. To see commission breakdowns per trip, use `/control/revenue/trips/` alongside this export.
 
 ### User Export
 
-`GET /admin-panel/reports/export/users/`
+`GET /control/reports/export/users/`
 
 Downloads `trustride_users.csv`. Contains one row per registered user, ordered by `date_joined` descending.
 
@@ -103,7 +103,7 @@ Riders can submit reports about driver behaviour through the platform. These rep
 
 ### Report List
 
-`GET /admin-panel/reports/driver/`
+`GET /control/reports/driver/`
 
 Lists all `DriverReport` records, ordered by `created_at` descending. Results can be filtered by status using the `status` query parameter. The page header shows aggregate counts for:
 
@@ -124,7 +124,7 @@ Reports are submitted with one of the following reasons:
 
 ### Report Detail
 
-`GET /admin-panel/reports/driver/<uuid>/`
+`GET /control/reports/driver/<uuid>/`
 
 Shows the full content of a single `DriverReport`, including:
 
@@ -136,12 +136,12 @@ Shows the full content of a single `DriverReport`, including:
 
 ### Updating Report Status
 
-`POST /admin-panel/reports/driver/<uuid>/update-status/`
+`POST /control/reports/driver/<uuid>/update-status/`
 
 Changes the status of a driver report. Accepted values are `pending`, `reviewed`, `resolved`, and `dismissed`. The new status and any `admin_notes` from the POST body are saved, and the action is written to the audit log under `update_report_status`.
 
 ```http
-POST /admin-panel/reports/driver/c4d8.../update-status/
+POST /control/reports/driver/c4d8.../update-status/
 Content-Type: application/x-www-form-urlencoded
 
 status=resolved&admin_notes=Driver+warned+via+WhatsApp.+No+further+incidents+recorded.
@@ -151,7 +151,7 @@ status=resolved&admin_notes=Driver+warned+via+WhatsApp.+No+further+incidents+rec
 
 <Steps>
   <Step title="Triage pending reports daily">
-    Open `/admin-panel/reports/driver/?status=pending` each morning. Any report with `reason = safety_concern` should be prioritised and reviewed before any others.
+    Open `/control/reports/driver/?status=pending` each morning. Any report with `reason = safety_concern` should be prioritised and reviewed before any others.
   </Step>
   <Step title="Review the associated trip">
     From the report detail page, navigate to the linked trip. Check whether the trip completed normally, whether there are other reports on the same trip, and whether the driver has prior reports.
@@ -160,7 +160,7 @@ status=resolved&admin_notes=Driver+warned+via+WhatsApp.+No+further+incidents+rec
     For serious reports (safety concerns, inappropriate behaviour), contact the driver via the admin WhatsApp or email set in platform settings. Document the contact attempt in `admin_notes`.
   </Step>
   <Step title="Escalate to suspension if warranted">
-    If a driver accumulates multiple unresolved reports or a confirmed safety violation, proceed to `/admin-panel/users/<id>/suspend/`. See the [Verification guide](/admin/verification) for the full suspension process.
+    If a driver accumulates multiple unresolved reports or a confirmed safety violation, proceed to `/control/users/<id>/suspend/`. See the [Verification guide](/admin/verification) for the full suspension process.
   </Step>
   <Step title="Close the report">
     Set the status to `resolved` (action taken) or `dismissed` (report not substantiated). Add a brief note explaining the outcome.
@@ -169,7 +169,7 @@ status=resolved&admin_notes=Driver+warned+via+WhatsApp.+No+further+incidents+rec
 
 ## Audit Log
 
-`GET /admin-panel/audit/log/`
+`GET /control/audit/`
 
 The audit log provides a complete, chronological record of every significant admin action taken on the platform. Records are stored in the `AuditLog` model (`apps/admin_panel/models.py`) and ordered by `timestamp` descending. The log paginates at 30 entries per page.
 
@@ -225,7 +225,7 @@ After each pay cycle, export the booking CSV and filter the `Status` column to `
 
 ### Processing Payouts from Revenue Reports
 
-Use the revenue export (`/admin-panel/reports/export/revenue/`) as the input for each payout batch. Filter by driver name, sum the `Amount` column to get the driver's gross earnings for the period, then apply the driver's commission rate to derive the `net_amount`. See the [Payouts guide](/admin/payouts) for the full payout creation workflow.
+Use the revenue export (`/control/reports/export/revenue/`) as the input for each payout batch. Filter by driver name, sum the `Amount` column to get the driver's gross earnings for the period, then apply the driver's commission rate to derive the `net_amount`. See the [Payouts guide](/admin/payouts) for the full payout creation workflow.
 
 ### Identifying Safety Issues with Driver Reports
 

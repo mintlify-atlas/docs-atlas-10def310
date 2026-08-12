@@ -73,11 +73,6 @@ TrustRide runs on Django 6.0 with Daphne as the ASGI server (required for WebSoc
     EMAIL_HOST_PASSWORD=your-brevo-smtp-key
     DEFAULT_FROM_EMAIL=TrustRide <noreply@trustride.ng>
 
-    # Cloudinary (used for media storage in production)
-    CLOUDINARY_CLOUD_NAME=your-cloud-name
-    CLOUDINARY_API_KEY=your-api-key
-    CLOUDINARY_API_SECRET=your-api-secret
-
     # Paystack (payment gateway integration)
     PAYSTACK_PUBLIC_KEY=pk_test_xxxxxxxxxxxx
     PAYSTACK_SECRET_KEY=sk_test_xxxxxxxxxxxx
@@ -93,15 +88,15 @@ TrustRide runs on Django 6.0 with Daphne as the ASGI server (required for WebSoc
   </Step>
 
   <Step title="Run Migrations and Populate Sample Data">
-    Apply all database migrations and then seed the database with sample trips, users, and bookings using the included population script:
+    Apply all database migrations and then seed the database with initial platform configuration using the included population script:
 
     ```bash
     python manage.py migrate
-    python populate_sample_data.py
+    python manage.py shell -c "exec(open('populate_sample_data.py').read()); create_sample_app_settings()"
     ```
 
     <Note>
-      `populate_sample_data.py` creates test accounts for each role — a rider, a verified driver, an ambassador, and an admin — along with sample vehicles, published trips, and bookings. Check the script's output for the generated credentials. Do not run this script against a production database.
+      `populate_sample_data.py` defines a `create_sample_app_settings()` helper that inserts default `AppSetting` records — `platform_fee_percent`, `auto_cleanup_interval_hours`, `verification_timeout_hours`, `waitlist_expiry_minutes`, and `gps_update_interval_seconds`. Run it via `manage.py shell` as shown above. To create test users and sample trips, use `python manage.py createsuperuser` for an admin account, then register rider and driver accounts through the web UI.
     </Note>
 
     After migration, collect static files if you plan to run Daphne instead of `runserver`:

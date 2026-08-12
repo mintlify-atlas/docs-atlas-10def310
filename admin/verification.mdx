@@ -8,12 +8,12 @@ Every driver on TrustRide must be manually verified by a platform administrator 
 
 ## Browsing Users
 
-`GET /admin-panel/users/` lists all registered users across every role. The list is ordered by `date_joined` descending (newest first) and paginates at 25 users per page.
+`GET /control/users/` lists all registered users across every role. The list is ordered by `date_joined` descending (newest first) and paginates at 25 users per page.
 
 Two filtered shortcut paths are also available:
 
-- `GET /admin-panel/users/riders/` — shows only users with `role = "rider"`
-- `GET /admin-panel/users/drivers/` — shows only users with `role = "driver"`
+- `GET /control/users/riders/` — shows only users with `role = "rider"`
+- `GET /control/users/drivers/` — shows only users with `role = "driver"`
 
 All three paths share the same `user_list` view and support the following query parameters:
 
@@ -27,7 +27,7 @@ All three paths share the same `user_list` view and support the following query 
 
 ## Pending Verifications Queue
 
-`GET /admin-panel/users/pending/` is the primary driver verification queue. It displays all driver accounts that meet **all three** of these conditions:
+`GET /control/users/pending/` is the primary driver verification queue. It displays all driver accounts that meet **all three** of these conditions:
 
 - `role = "driver"`
 - `is_driver_verified = False`
@@ -41,7 +41,7 @@ This is the recommended starting point for daily verification work. Check this q
 
 ## User Detail Page
 
-`GET /admin-panel/users/<id>/` shows the full profile for any user. The detail page includes:
+`GET /control/users/<id>/` shows the full profile for any user. The detail page includes:
 
 - All personal fields from the `User` model (name, email, phone, gender, role, flags)
 - The user's 10 most recent bookings (as rider or as driver on the trip)
@@ -52,12 +52,12 @@ This is the primary context screen before taking any action on a user account.
 
 ## Verifying a Driver
 
-`POST /admin-panel/users/<id>/verify-driver/`
+`POST /control/users/<id>/verify-driver/`
 
 Sets `is_driver_verified = True` on the user record. The view confirms the field was saved successfully (using `refresh_from_db()`) and logs the outcome. After verification the driver can publish trips and appear in search results.
 
 ```http
-POST /admin-panel/users/42/verify-driver/
+POST /control/users/42/verify-driver/
 ```
 
 The view validates that the target user has `role = "driver"` before making any change. If the user is not a driver, an error message is shown and the admin is redirected back to the pending verifications queue.
@@ -67,7 +67,7 @@ The view validates that the target user has `role = "driver"` before making any 
 </Warning>
 
 <Note>
-When a driver is verified, TrustRide logs the action to the audit log under the `verify_driver` action type. Drivers should receive an email notification informing them their account is now active. Ensure the platform email service is configured and that the notification template for driver verification is enabled in your deployment.
+When a driver is verified, TrustRide logs the action to the audit log under the `verify_driver` action type. No automated email notification is sent to the driver from this view — notify the driver manually via the admin WhatsApp or email configured in platform settings.
 </Note>
 
 ### What to Check Before Verifying
@@ -94,17 +94,17 @@ Before clicking verify, open the driver's detail page and confirm the following:
 
 ## Revoking Driver Verification
 
-`POST /admin-panel/users/<id>/unverify-driver/`
+`POST /control/users/<id>/unverify-driver/`
 
 Sets `is_driver_verified = False`. The driver loses the ability to publish new trips. Any trips already published remain in the system but should be reviewed individually. This action is logged to the audit log under `unverify_driver`.
 
 ```http
-POST /admin-panel/users/42/unverify-driver/
+POST /control/users/42/unverify-driver/
 ```
 
 ## Suspending a User
 
-`POST /admin-panel/users/<id>/suspend/`
+`POST /control/users/<id>/suspend/`
 
 Suspension sets both `is_suspended = True` and `is_active = False`, which prevents the user from logging in. The endpoint rejects attempts to suspend any account with `is_staff = True` or `is_superuser = True`.
 
@@ -125,7 +125,7 @@ When a rider is suspended, the platform automatically:
 2. Returns one available seat to the trip for each cancelled booking.
 
 ```http
-POST /admin-panel/users/99/suspend/
+POST /control/users/99/suspend/
 Content-Type: application/x-www-form-urlencoded
 
 reason=Fraudulent+payment+attempt+detected
@@ -137,22 +137,22 @@ Suspending a driver is a high-impact action. It immediately cancels all their up
 
 ## Reinstating a User
 
-`POST /admin-panel/users/<id>/reinstate/`
+`POST /control/users/<id>/reinstate/`
 
 Sets `is_suspended = False` and `is_active = True`, restoring the user's ability to log in. Previously cancelled trips are **not** automatically restored — drivers must re-publish trips manually after reinstatement. The action is logged to the audit log under `reinstate_user`.
 
 ```http
-POST /admin-panel/users/99/reinstate/
+POST /control/users/99/reinstate/
 ```
 
 ## Changing a User's Role
 
-`POST /admin-panel/users/<id>/change-role/`
+`POST /control/users/<id>/change-role/`
 
 Changes the user's `role` field. The only accepted values are `"rider"` and `"driver"`. Any other value returns a `400` JSON error. The old and new role are both recorded in the audit log notes.
 
 ```http
-POST /admin-panel/users/42/change-role/
+POST /control/users/42/change-role/
 Content-Type: application/x-www-form-urlencoded
 
 role=driver
@@ -176,4 +176,4 @@ Every verification action — verify, unverify, suspend, reinstate, change role 
 | `notes` | Reason text or role transition string |
 | `ip_address` | The admin's IP address at time of action |
 
-You can review the full audit history at `GET /admin-panel/audit/log/`.
+You can review the full audit history at `GET /control/audit/`.

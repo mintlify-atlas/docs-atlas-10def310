@@ -1,7 +1,7 @@
 ---
-title: "User Roles and Account Management in TrustRide"
+title: "TrustRide User Roles and Account Management Overview"
 sidebarTitle: "Overview"
-description: "TrustRide has four user roles — Rider, Driver, Ambassador, and Admin — each with distinct permissions, dashboards, and account lifecycle states."
+description: "TrustRide has three user roles — Rider, Driver, and Admin — each with distinct permissions, dashboards, and account lifecycle states."
 ---
 
 TrustRide manages all platform participants through a single custom `User` model that uses email as the primary identifier. Every account is assigned a role at registration, and that role governs which dashboards, endpoints, and actions are available to the user throughout their session.
@@ -67,7 +67,7 @@ TrustRide defines three role values on the `User` model. Role is set at registra
 | `admin` | Staff user with full platform access. Created via `create_superuser`. |
 
 <Note>
-A user who registers as a `driver` can also use the platform as a rider by switching their active session mode. Call `GET /users/switch-mode/<mode>/` with `mode=rider` or `mode=driver` to toggle between dashboards without changing the stored `role` field.
+A user who registers as a `driver` can also use the platform as a rider by switching their active session mode. Call `GET /switch-mode/<mode>/` with `mode=rider`, `mode=driver`, or `mode=admin` to toggle between dashboards without changing the stored `role` field.
 </Note>
 
 ---
@@ -100,13 +100,13 @@ All authentication is email-based. The platform uses Django's standard session a
 
 <Steps>
   <Step title="Register">
-    `POST /users/register/` with `email`, `phone`, `first_name`, `last_name`, `gender`, `role`, and `password`. A welcome email is dispatched on success. Errors in email delivery do **not** block account creation.
+    `POST /register/` with `email`, `phone`, `first_name`, `last_name`, `gender`, `role`, and `password`. A welcome email is dispatched on success. Errors in email delivery do **not** block account creation.
   </Step>
   <Step title="Log In">
-    `POST /users/login/` with `email` and `password`. On success, a session cookie is issued and the user is redirected to their role-specific dashboard.
+    `POST /login/` with `email` and `password`. On success, a session cookie is issued and the user is redirected to their role-specific dashboard.
   </Step>
   <Step title="Log Out">
-    `GET /users/logout/` (login required). Clears the session and redirects to the homepage.
+    `GET /logout/` (login required). Clears the session and redirects to the homepage.
   </Step>
 </Steps>
 
@@ -117,13 +117,13 @@ All authentication is email-based. The platform uses Django's standard session a
 TrustRide does **not** use Django's default email-based password reset. Instead it uses a three-step security-question flow that works entirely within the platform, making it accessible even without a reliable email inbox.
 
 <Steps>
-  <Step title="Enter Email — /users/password-reset/">
+  <Step title="Enter Email — /password-reset/">
     User provides their registered email. The server looks up the account and checks that at least one `UserSecurityAnswer` exists. The user's ID is stored in the session. Redirects to step 2.
   </Step>
-  <Step title="Answer Security Question — /users/password-reset/question/">
+  <Step title="Answer Security Question — /password-reset/question/">
     The stored security question text is displayed. The user types their answer. The answer is checked against the hashed value via `UserSecurityAnswer.check_answer()` (Django's `check_password`). On success, `reset_verified=True` is written to the session. Redirects to step 3.
   </Step>
-  <Step title="Set New Password — /users/password-reset/confirm/">
+  <Step title="Set New Password — /password-reset/confirm/">
     The session flag `reset_verified` must be present. User enters and confirms a new password. The password is hashed and saved. Session keys `reset_user_id` and `reset_verified` are purged, and the user is redirected to login.
   </Step>
 </Steps>
@@ -146,9 +146,9 @@ class UserSecurityAnswer(models.Model):
 
 | Endpoint | Description |
 |----------|-------------|
-| `GET /users/profile/` | View your own profile with trip stats, earnings, and received reviews. |
-| `GET/POST /users/profile/edit/` | Edit `User` fields (name, gender, etc.) and `UserProfile` fields (address, bank details, social handles, next-of-kin). |
-| `POST /users/profile/change-password/` | Change password using Django's `PasswordChangeForm`. Session auth hash is updated to prevent logout. |
+| `GET /profile/` | View your own profile with trip stats, earnings, and received reviews. |
+| `GET/POST /profile/edit/` | Edit `User` fields (name, gender, etc.) and `UserProfile` fields (address, bank details, social handles, next-of-kin). |
+| `POST /profile/change-password/` | Change password using Django's `PasswordChangeForm`. Session auth hash is updated to prevent logout. |
 
 ---
 
