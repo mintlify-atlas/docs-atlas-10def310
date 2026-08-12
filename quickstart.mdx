@@ -1,47 +1,148 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Get TrustRide Running Locally in 5 Steps"
+sidebarTitle: "Quickstart"
+description: "Learn how to clone, configure, and run TrustRide locally using Django, PostgreSQL, Redis, and Celery in under 10 minutes."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
-
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
-
-## Prerequisites
-
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
+TrustRide runs on Django 6.0 with Daphne as the ASGI server (required for WebSocket support), Redis as both the Celery broker and the channel layer, and PostgreSQL as the primary database. The steps below get a fully functional local environment — including real-time chat and background task processing — running in under 10 minutes.
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
+
+  <Step title="Verify Prerequisites">
+    You need Python 3.10 or later, a running PostgreSQL instance, and a running Redis server before cloning the project. Confirm each is available:
 
     ```bash
-    npm install your-package
+    python --version          # Python 3.10.x or higher
+    psql --version            # PostgreSQL 14+ recommended
+    redis-cli ping            # should return PONG
+    node --version            # Node 18+ for Tailwind CSS compilation
     ```
+
+    <Warning>
+      TrustRide uses `daphne` (the ASGI server from the Django Channels project) as the first entry in `INSTALLED_APPS`. If Daphne is missing or `channels` is not installed, `python manage.py runserver` will raise an `ImproperlyConfigured` error on startup — install the full `requirements.txt` before running any management commands.
+    </Warning>
   </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+
+  <Step title="Clone and Create a Virtual Environment">
+    Clone the repository, enter the project directory, and isolate dependencies in a virtualenv:
 
     ```bash
-    your-cli init
+    git clone https://github.com/Muhammadbugaje/trustride.git
+    cd trustride
+    python -m venv venv
+    source venv/bin/activate          # Windows: venv\Scripts\activate
     ```
+
+    All subsequent commands assume the virtualenv is active. The project root — the directory that contains `manage.py` — is your working directory for every command in this guide.
   </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+
+  <Step title="Install Dependencies">
+    TrustRide pins every package via `requirements.txt`. Install everything in one shot:
 
     ```bash
-    your-cli start
+    pip install -r requirements.txt
+    ```
+
+    Key packages this installs include `Django==6.0.6`, `channels==4.3.2`, `channels_redis==4.3.0`, `daphne==4.2.2`, `celery==5.6.3`, `django-celery-beat==2.9.0`, `psycopg2-binary==2.9.12`, `cloudinary==1.44.2`, `djangorestframework==3.17.1`, and `django-environ==0.14.0`.
+  </Step>
+
+  <Step title="Configure Environment Variables">
+    TrustRide uses `python-dotenv` to load a `.env` file from the project root. Create `.env` and populate it with the variables below. Every key maps to an `os.getenv(...)` call in `trust_ride/settings.py`.
+
+    ```bash
+    # .env — place in the project root (same directory as manage.py)
+
+    # Django core
+    DJANGO_SECRET_KEY=your-long-random-secret-key-here
+    DJANGO_DEBUG=True
+    ALLOWED_HOSTS=localhost,127.0.0.1
+
+    # Database — use DATABASE_URL for a single connection string,
+    # or leave blank to fall back to SQLite for quick local testing
+    DATABASE_URL=postgres://trustride_user:password@localhost:5432/trustride_db
+
+    # Redis — used by both Celery and (optionally) Django Channels
+    CELERY_BROKER_URL=redis://localhost:6379/0
+    CELERY_RESULT_BACKEND=redis://localhost:6379/0
+
+    # Email (Brevo SMTP is the configured default)
+    EMAIL_HOST=smtp-relay.brevo.com
+    EMAIL_PORT=587
+    EMAIL_USE_TLS=True
+    EMAIL_HOST_USER=your-brevo-login@smtp-brevo.com
+    EMAIL_HOST_PASSWORD=your-brevo-smtp-key
+    DEFAULT_FROM_EMAIL=TrustRide <noreply@trustride.ng>
+
+    # Cloudinary (used for media storage in production)
+    CLOUDINARY_CLOUD_NAME=your-cloud-name
+    CLOUDINARY_API_KEY=your-api-key
+    CLOUDINARY_API_SECRET=your-api-secret
+
+    # Paystack (payment gateway integration)
+    PAYSTACK_PUBLIC_KEY=pk_test_xxxxxxxxxxxx
+    PAYSTACK_SECRET_KEY=sk_test_xxxxxxxxxxxx
+
+    # CORS (add ngrok URL here when testing webhooks)
+    CORS_ALLOWED_ORIGINS=http://127.0.0.1:8000,http://localhost:8000
+    CSRF_TRUSTED_ORIGINS=http://127.0.0.1:8000,http://localhost:8000
+    ```
+
+    <Note>
+      If `DATABASE_URL` is not set, `settings.py` falls back to SQLite (`db.sqlite3` in the project root). SQLite works for initial exploration but does not support `pg_trgm` indexing, which the origin/destination search is optimised for. Switch to PostgreSQL before running load tests or working on search performance.
+    </Note>
+  </Step>
+
+  <Step title="Run Migrations and Populate Sample Data">
+    Apply all database migrations and then seed the database with sample trips, users, and bookings using the included population script:
+
+    ```bash
+    python manage.py migrate
+    python populate_sample_data.py
+    ```
+
+    <Note>
+      `populate_sample_data.py` creates test accounts for each role — a rider, a verified driver, an ambassador, and an admin — along with sample vehicles, published trips, and bookings. Check the script's output for the generated credentials. Do not run this script against a production database.
+    </Note>
+
+    After migration, collect static files if you plan to run Daphne instead of `runserver`:
+
+    ```bash
+    python manage.py collectstatic --noinput
     ```
   </Step>
+
+  <Step title="Start All Services">
+    TrustRide requires four concurrent processes for full local functionality. Open a separate terminal tab for each:
+
+    **Terminal 1 — Daphne ASGI server** (required for WebSocket chat and notifications):
+
+    ```bash
+    daphne -b 127.0.0.1 -p 8000 trust_ride.asgi:application
+    ```
+
+    **Terminal 2 — Celery worker** (processes background tasks: seat expiry, notifications, booking reminders):
+
+    ```bash
+    celery -A trust_ride worker --loglevel=info
+    ```
+
+    **Terminal 3 — Celery Beat** (triggers scheduled tasks: `expire_bookings_and_cleanup` every 120 s, `update_trip_statuses` every 60 s):
+
+    ```bash
+    celery -A trust_ride beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+    ```
+
+    **Terminal 4 — Standard Django dev server** (alternative to Daphne for HTTP-only development; does not support WebSockets):
+
+    ```bash
+    python manage.py runserver
+    ```
+
+    Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in your browser. The admin panel is at `/control/` and Django's built-in admin is at `/admin/`.
+
+    <Tip>
+      TrustRide ships with `django-ngrok==0.1.0` in `requirements.txt`. Run `python manage.py ngrok` to get a public HTTPS tunnel to your local server — useful for testing Paystack payment webhooks and email verification links that require a publicly reachable URL. Add the generated ngrok domain to both `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` in your `.env`.
+    </Tip>
+  </Step>
+
 </Steps>
-
-<Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
-
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
-</Tip>

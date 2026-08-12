@@ -1,0 +1,94 @@
+{
+  "projectType": "saas",
+  "projectName": "TrustRide",
+  "projectDescription": "A full-stack Django web application for booking intercity rides in Nigeria, featuring seat selection, manual payment verification, real-time chat, GPS tracking, an ambassador program, and a comprehensive admin dashboard.",
+  "theme": "almond",
+  "primaryColor": "#1A6B3C",
+  "lightColor": "#D4EDDA",
+  "darkColor": "#0F4226",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "architecture"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/rides",
+              "features/bookings",
+              "features/payments",
+              "features/chat"
+            ]
+          },
+          {
+            "group": "Users & Roles",
+            "pages": [
+              "users/overview",
+              "users/riders",
+              "users/drivers",
+              "users/ambassadors"
+            ]
+          },
+          {
+            "group": "Admin & Operations",
+            "pages": [
+              "admin/overview",
+              "admin/verification",
+              "admin/payouts",
+              "admin/reports"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/setup",
+              "deployment/configuration",
+              "deployment/background-tasks"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Intercity ride booking with visual seat selection and 30-minute seat reservation timers",
+    "Manual bank-transfer payment verification via receipt upload and in-app chat",
+    "Role-based user system: Riders, Drivers, Ambassadors, and Admins",
+    "Real-time notifications and WebSocket-based chat (Django Channels + Redis)",
+    "GPS tracking with route deviation alerts for active trips",
+    "Ambassador program: verified users book seats on behalf of others and earn commissions",
+    "Gender-specific ride restrictions (anyone / ladies only / gentlemen only)",
+    "Waitlist system for fully-booked trips with automatic seat-release notifications",
+    "Comprehensive admin dashboard: user verification, payout management, revenue reports, CSV exports",
+    "Celery + Redis background tasks for auto-cleanup, reminders, and email notifications"
+  ],
+  "publicApiSurface": [
+    "GET /search/ — search trips by origin, destination, date",
+    "GET /trip/<uuid:trip_id>/ — trip detail with seat map",
+    "POST /book/<uuid:trip_id>/ — reserve a seat on a trip",
+    "POST /booking/<uuid:booking_id>/approve/ — driver approves payment",
+    "POST /booking/<uuid:booking_id>/cancel/ — cancel a booking",
+    "POST /booking/<uuid:booking_id>/refund/ — request a refund",
+    "POST /booking/<uuid:booking_id>/rate/ — submit a rating after trip",
+    "POST /create/ — create a new trip (driver)",
+    "POST /start-trip/<uuid:trip_id>/ — driver starts a trip",
+    "POST /complete-trip/<uuid:trip_id>/ — driver completes a trip",
+    "POST /join-waitlist/<uuid:trip_id>/ — rider joins waitlist",
+    "GET /driver/dashboard/ — driver dashboard",
+    "GET /rider/dashboard/ — rider dashboard",
+    "GET /ambassador/dashboard/ — ambassador dashboard",
+    "POST /apply-ambassador/ — apply to become an ambassador",
+    "GET /admin-panel/ — admin overview",
+    "GET /api/notifications/mark-read/ — mark notifications as read",
+    "WebSocket ws://host/ws/chat/<thread_id>/ — real-time chat",
+    "WebSocket ws://host/ws/notifications/<user_id>/ — real-time notifications"
+  ]
+}

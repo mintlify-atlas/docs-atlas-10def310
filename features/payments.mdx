@@ -1,0 +1,193 @@
+---
+title: "Bank Transfer Payment Verification on TrustRide"
+sidebarTitle: "Payments"
+description: "TrustRide uses manual bank transfer verification: riders upload receipts, drivers confirm via in-app chat, and the platform tracks payout statuses per booking."
+---
+
+TrustRide does not integrate a payment gateway. Instead, it uses a manual bank transfer workflow that matches how intercity travel payments already work in Nigeria — riders transfer money directly to a bank account and provide proof. This approach eliminates gateway fees, works without card infrastructure, and supports riders who prefer cash-based banking.
+
+<Warning>
+  TrustRide has **no payment gateway integration**. Do not attempt to add or reference Paystack, Flutterwave, Stripe, or any other online payment processor. All payment flows in the codebase are manual bank-transfer-based and must remain so.
+</Warning>
+
+---
+
+## Payment Philosophy
+
+After a rider books a seat, the platform presents the driver's (or admin's) bank details on the booking success page and inside the booking chat thread. The rider completes the transfer through their bank's mobile app or USSD, then uploads a screenshot or photo of the receipt. The driver reviews the receipt and confirms or rejects the payment — no intermediary holds funds at any point.
+
+The `payment_destination` setting in `AppSetting` controls whether riders pay into the driver's personal account or a central platform account configured by the admin.
+
+---
+
+## Receipt Upload Flow
+
+<Steps>
+  <Step title="Rider receives bank details">
+    Immediately after booking, the system generates an automatic chat message in the booking thread containing the bank name, account number, and account holder name. The same details appear on the booking success page (`/booking-success/<uuid>/`).
+  </Step>
+  <Step title="Rider completes the bank transfer">
+    The rider transfers the exact fare amount shown for their seat(s) to the provided account. The total is calculated as `price_per_seat × number_of_seats`.
+  </Step>
+  <Step title="Rider uploads the receipt">
+    The rider uploads a JPEG, PNG, or PDF proof of payment (max 5 MB) via the booking chat. Uploading the receipt changes the booking status from `reserved` to `pending_verification`.
+
+    ```http
+    POST /chat/upload-receipt/<uuid:booking_id>/
+    Content-Type: multipart/form-data
+
+    receipt_image=<file>
+    ```
+
+    A system chat message is posted to notify the driver that the receipt is awaiting review.
+  </Step>
+  <Step title="Driver reviews the receipt">
+    The driver opens the booking chat thread and inspects the uploaded receipt image. Payment receipts are stored in `ChatMessage.receipt_image` and are flagged with `is_verified=False` until the driver confirms them.
+  </Step>
+</Steps>
+
+---
+
+## Driver Approval
+
+Once the driver is satisfied that the transfer is legitimate, they confirm the payment. This can be done from two places:
+
+**From the trip management page** (HTMX-enhanced row action):
+
+```http
+POST /booking/<uuid:booking_id>/approve/
+```
+
+**From within the chat thread** (inline verify button):
+
+```http
+POST /chat/verify-payment/<uuid:booking_id>/
+```
+
+Both endpoints perform the same action:
+
+1. Set `booking.status` to `confirmed`
+2. Record `booking.confirmed_at = timezone.now()`
+3. Send a booking confirmation email with a QR e-ticket to the rider
+4. Create an in-app `Notification` for the rider
+5. Post a system chat message confirming the approval
+6. Broadcast a WebSocket event (`payment_verified`) to the booking's chat channel
+
+```json
+{
+  "type": "payment_verified",
+  "booking_status": "confirmed",
+  "message": "✅ Payment confirmed! Seat A1 secured."
+}
+```
+
+---
+
+## Refund Flow
+
+<Steps>
+  <Step title="Rider requests a refund">
+    A rider with a `confirmed` booking can request a refund by submitting a reason. Refundable bookings are those whose trip has not yet departed.
+
+    ```http
+    POST /booking/<uuid:booking_id>/refund/
+    Content-Type: application/x-www-form-urlencoded
+
+    reason=Travel plans changed
+    ```
+
+    A `Refund` record is created with status `requested`. The driver receives a notification.
+  </Step>
+  <Step title="Driver reviews the request">
+    The driver sees all pending refund requests at `/driver/refunds/`. They can approve or reject each one.
+
+    ```http
+    # Approve
+    POST /refund/<uuid:refund_id>/approve/
+
+    # Reject (with optional reason)
+    POST /refund/<uuid:refund_id>/reject/
+    reason=Cancellation window has passed
+    ```
+  </Step>
+  <Step title="Refund is processed">
+    On approval, the `Refund.approve()` method runs inside an atomic transaction:
+    - Sets `refund.status = 'approved'`
+    - Increments `trip.available_seats` by 1
+    - Deletes the `Booking` record (the booking UUID is preserved on the `Refund` for auditing via `booking_uuid`)
+    - Notifies the next rider on the waitlist
+
+    A refund approval email is sent to the rider, and a system chat message is posted in the booking thread before the booking record is removed.
+  </Step>
+  <Step title="Admin escalation (optional)">
+    If a dispute cannot be resolved between the rider and driver, the admin can review the refund from the Django admin panel and set the status to `admin_review`, `approved`, or `rejected` directly.
+  </Step>
+</Steps>
+
+### Refund Status Choices
+
+| Status | Meaning |
+|---|---|
+| `requested` | Rider has submitted a refund request; awaiting driver response |
+| `driver_responded` | Driver has reviewed but escalated to admin |
+| `admin_review` | Admin is reviewing the dispute |
+| `approved` | Refund granted; booking deleted and seat released |
+| `rejected` | Driver or admin declined the refund |
+| `partial` | A partial amount was refunded (admin-initiated) |
+
+<Note>
+  The refund policy page is available at `/refund-policy/`. Riders are encouraged to review it before requesting a refund.
+</Note>
+
+---
+
+## Payout Model
+
+The `Payout` model tracks what the platform owes each driver after deducting the platform commission. Payouts are created and managed by the admin.
+
+### Payout Fields
+
+| Field | Type | Description |
+|---|---|---|
+| `driver` | FK | The driver receiving the payout |
+| `amount` | decimal | Gross amount collected from riders for this payout period |
+| `commission` | decimal | Platform commission rate as a percentage (0–100) |
+| `net_amount` | decimal | Amount actually paid out to the driver |
+| `status` | choice | `pending`, `processing`, `completed`, `failed`, or `cancelled` |
+| `reference_number` | string | Bank transaction reference for reconciliation |
+| `processed_date` | datetime | When the payout was sent to the driver's account |
+| `notes` | text | Internal admin notes about the payout |
+| `bookings` | M2M | The individual bookings included in this payout period |
+
+### Net Amount Formula
+
+The `net_amount` is calculated automatically on save if not explicitly provided:
+
+```python
+net_amount = amount × (1 - commission / 100)
+```
+
+For example, a driver with a 10% commission rate on ₦45,000 in collected fares receives:
+
+```
+net_amount = 45000 × (1 - 10 / 100) = 45000 × 0.90 = ₦40,500
+```
+
+---
+
+## Commission Structure
+
+Each driver's commission rate is stored on their `User` model as `commission_rate`. This rate is applied at payout time — not at the moment of booking. The admin creates payout records after confirming that bookings have been completed, using the driver's current rate to calculate the net amount.
+
+---
+
+## Payment Reference
+
+Each `Booking` has an optional `payment_reference` field (up to 100 characters) for storing the bank transfer reference number that the rider provides. This helps drivers and admins cross-check receipts against bank statements during verification.
+
+```http
+# The rider can include the reference when uploading their receipt
+payment_reference=TRF/20250315/00012345
+```
+
+The field is nullable — it is only populated when the rider or driver records the reference manually.
